@@ -6,9 +6,13 @@ Versions follow the sections already used in the README: v1, 1.1, 1.2, 1.21, 1.2
 
 - A report can include a barcode. The value is a bound path or a literal, and the compiler writes inline SVG. Code 128, Code 39, QR Code, EAN-13, UPC-A, Data Matrix, and PDF417 are supported. Width, height, a text line under linear codes, QR error correction, colors, quiet zone, and alignment are saved on the block.
 - An empty or rejected value draws an "Invalid barcode" box and records a warning when `CompileOptions.Warnings` is set. The compile does not fail.
-- Schema version 6 is current. Versions 1 through 5 still compile. Saving a report that has a barcode writes version 6.
+- Saving a report that has a barcode and no chart writes schema version 6. Versions 1 through 5 still compile.
 - `fixtures/barcode` is a sample shipping label. The values are synthetic.
 - Barcode matrices come from ZXing.Net, Apache-2.0. The compiler draws the SVG itself.
+- A report can include a bar, line, or pie chart. The data is a bound collection or literal points, and a set path wins. The compiler writes inline SVG. Width, height, title, legend, axis labels, gridlines, value labels, series colors, a number format, and a minimum or maximum are saved on the block. A bar can be horizontal. The font comes from the block style.
+- An empty chart, or a chart that has no numbers to draw, shows an "Invalid chart" box and records a warning when `CompileOptions.Warnings` is set. The compile does not fail. A chart keeps at most 8 series and 36 points, and says so when it leaves some out.
+- Schema version 7 is current. Versions 1 through 6 still compile. Saving a report that has a chart writes version 7.
+- `fixtures/sales-summary` is a sample with made-up regions, months, and amounts. A repeat prints one chart per region.
 - The Next.js sample uses 16.4.5, which clears the advisories reported against 16.4.0.
 
 ## 1.27.0

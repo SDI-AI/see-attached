@@ -40,6 +40,8 @@ public static partial class ReportCompiler
             .Append(SheetCss(size, margin, numberMm, definition.Page.PageNumbers, definition.Page.OmitPageNumberOnFirstPage));
         if (ContainsBarcode(definition))
             html.Append(BarcodeCss);
+        if (ContainsChart(definition))
+            html.Append(ChartCss);
         html.Append("</style></head><body");
         if (options.DesignMode)
             html.Append(" class=\"design\"");
@@ -178,6 +180,9 @@ public static partial class ReportCompiler
                 break;
             case BarcodeBlock barcode:
                 RenderBarcode(html, barcode, definition, scope, options, flags);
+                break;
+            case ChartBlock chart:
+                RenderChart(html, chart, scope, options, flags);
                 break;
             case SpacerBlock spacer:
                 html.Append("<div class=\"block spacer")
@@ -622,6 +627,49 @@ public static partial class ReportCompiler
         + ".barcode-caption { font-size: 9pt; line-height: 1.2; margin: 0.6mm 0 0; }"
         + ".barcode-empty { box-sizing: border-box; border: 0.3mm dashed #9ca3af; background: #f9fafb; color: #6b7280; font-size: 9pt; display: flex; align-items: center; justify-content: center; }";
 
+    private const string ChartCss =
+        ".chart svg { display: block; max-width: 100%; }"
+        + ".chart-empty { box-sizing: border-box; border: 0.3mm dashed #9ca3af; background: #f9fafb; color: #6b7280; font-size: 9pt; display: flex; align-items: center; justify-content: center; }";
+
+    private static void RenderChart(StringBuilder html, ChartBlock chart, DataScope scope, CompileOptions options, string flags)
+    {
+        var drawn = ChartSvg.Draw(chart, scope, options);
+        var width = ChartSvg.Width(chart);
+        var height = ChartSvg.Height(chart);
+        html.Append("<div class=\"block chart");
+        if (!drawn.Ok)
+            html.Append(" chart-empty");
+        html.Append(flags)
+            .Append("\" data-id=\"").Append(Encode(chart.Id)).Append('"');
+
+        var sentences = new List<string>();
+        if (!drawn.Ok && drawn.Problem is not null)
+            sentences.Add(ChartSentence(chart, drawn.Problem));
+        foreach (var note in drawn.Notes)
+            sentences.Add(ChartSentence(chart, note));
+        if (sentences.Count > 0)
+        {
+            foreach (var sentence in sentences)
+                options.Warnings?.Add(sentence);
+            html.Append(" data-warning=\"").Append(Encode(string.Join(" ", sentences))).Append('"');
+        }
+
+        var style = new StringBuilder();
+        style.Append(BoxCss(chart.Style));
+        if (!drawn.Ok)
+            style.Append("width:").Append(Num(width)).Append("mm;height:").Append(Num(height)).Append("mm;");
+        AppendStyleAttribute(html, style.ToString());
+        html.Append('>');
+        if (drawn.Ok)
+            html.Append(drawn.Svg);
+        else
+            html.Append("<span class=\"chart-note\">Invalid chart</span>");
+        html.Append("</div>");
+    }
+
+    private static string ChartSentence(ChartBlock chart, string phrase) =>
+        "Chart '" + chart.Id + "' " + phrase + ".";
+
     private static void RenderBarcode(StringBuilder html, BarcodeBlock barcode, ReportDefinition definition, DataScope scope, CompileOptions options, string flags)
     {
         var contents = BarcodeContents(barcode, definition, scope, options);
@@ -667,6 +715,41 @@ public static partial class ReportCompiler
         if (!TryResolveValue(barcode.Path, definition, scope, options, out var value))
             return "";
         return DataValues.Format(value, null, CultureInfo.InvariantCulture).Trim();
+    }
+
+    private static bool ContainsChart(ReportDefinition definition) =>
+        ContainsChart(definition.PageHeader?.Blocks)
+        || ContainsChart(definition.Header?.Blocks)
+        || ContainsChart(definition.Body?.Blocks)
+        || ContainsChart(definition.Footer?.Blocks)
+        || ContainsChart(definition.PageFooter?.Blocks);
+
+    private static bool ContainsChart(List<Block>? blocks)
+    {
+        if (blocks is null)
+            return false;
+
+        foreach (var block in blocks)
+        {
+            switch (block)
+            {
+                case ChartBlock:
+                    return true;
+                case ColumnsBlock columns:
+                    foreach (var column in columns.Columns)
+                    {
+                        if (ContainsChart(column.Blocks))
+                            return true;
+                    }
+                    break;
+                case PanelBlock panel when ContainsChart(panel.Blocks):
+                    return true;
+                case RepeatBlock repeat when ContainsChart(repeat.Blocks):
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool ContainsBarcode(ReportDefinition definition) =>

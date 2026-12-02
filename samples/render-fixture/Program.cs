@@ -6,6 +6,7 @@ var root = FindRoot();
 WriteHtml(root, "invoice");
 WriteHtml(root, "orders");
 WriteHtml(root, "barcode");
+WriteHtml(root, "sales-summary");
 
 static void WriteHtml(string root, string name)
 {

@@ -147,6 +147,14 @@ public static partial class ReportBindings
             case BarcodeBlock barcode when !string.IsNullOrWhiteSpace(barcode.Path):
                 AddScoped(add, barcode.Path, ReportBindingKind.Value, null, itemPath, parentPath);
                 break;
+            case ChartBlock chart when !string.IsNullOrWhiteSpace(chart.DataPath):
+                var chartPath = Absolute(chart.DataPath, itemPath, parentPath);
+                add(new ReportBinding(chartPath, ReportBindingKind.Table));
+                AddChartField(add, chart.CategoryPath, null, chartPath, itemPath, parentPath);
+                var chartFormat = string.IsNullOrWhiteSpace(chart.Format) ? "0.##" : chart.Format;
+                foreach (var series in chart.Series ?? [])
+                    AddChartField(add, series.Path, chartFormat, chartPath, itemPath, parentPath);
+                break;
             case FieldBlock field when field.Path.Length > 0:
                 AddScoped(add, field.Path, ReportBindingKind.Value, field.Format, itemPath, parentPath);
                 break;
@@ -183,6 +191,16 @@ public static partial class ReportBindings
                     add(new ReportBinding(table.GroupKey, ReportBindingKind.Group, null, tablePath));
                 break;
         }
+    }
+
+    private static void AddChartField(Action<ReportBinding> add, string? path, string? format, string chartPath, string? itemPath, string? parentPath)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return;
+        if (itemPath is not null && DataScope.TryScopePrefix(path, out _, out _))
+            AddScoped(add, path, ReportBindingKind.Column, format, itemPath, parentPath);
+        else
+            add(new ReportBinding(path, ReportBindingKind.Column, format, chartPath));
     }
 
     private static void AddScoped(Action<ReportBinding> add, string path, ReportBindingKind kind, string? format, string? itemPath, string? parentPath)

@@ -17,6 +17,7 @@
     <Content Include="..\..\fixtures\orders\*.json" Link="fixtures\orders\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\fixtures\watermark\*.json" Link="fixtures\watermark\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\fixtures\barcode\*.json" Link="fixtures\barcode\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\fixtures\sales-summary\*.json" Link="fixtures\sales-summary\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

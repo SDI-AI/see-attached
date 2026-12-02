@@ -1,0 +1,47 @@
+{
+  "company": "Fictional Supply",
+  "period": "2026",
+  "quarters": [
+    { "name": "Q1", "lamps": 120, "chairs": 80 },
+    { "name": "Q2", "lamps": 150, "chairs": 90 },
+    { "name": "Q3", "lamps": 110, "chairs": 100 },
+    { "name": "Q4", "lamps": 180, "chairs": 120 }
+  ],
+  "shares": [
+    { "label": "Lamps", "amount": 560 },
+    { "label": "Chairs", "amount": 390 },
+    { "label": "Desks", "amount": 240 }
+  ],
+  "trend": [
+    { "month": "Jan", "amount": 40 },
+    { "month": "Feb", "amount": 55 },
+    { "month": "Mar", "amount": 48 },
+    { "month": "Apr", "amount": 70 }
+  ],
+  "regions": [
+    {
+      "name": "Amber Reach",
+      "months": [
+        { "month": "Jan", "amount": 22 },
+        { "month": "Feb", "amount": 28 },
+        { "month": "Mar", "amount": 25 }
+      ]
+    },
+    {
+      "name": "Blue Harbor",
+      "months": [
+        { "month": "Jan", "amount": 14 },
+        { "month": "Feb", "amount": 18 },
+        { "month": "Mar", "amount": 16 }
+      ]
+    },
+    {
+      "name": "Cedar Mesa",
+      "months": [
+        { "month": "Jan", "amount": 9 },
+        { "month": "Feb", "amount": 11 },
+        { "month": "Mar", "amount": 13 }
+      ]
+    }
+  ]
+}
