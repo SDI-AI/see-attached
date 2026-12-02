@@ -259,6 +259,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Sources_Click(object sender, RoutedEventArgs e)
+    {
+        _definition.Parameters ??= [];
+        _definition.DataSources ??= [];
+        var dialog = new DataSourcesWindow(_definition.Parameters, _definition.DataSources) { Owner = this };
+        if (dialog.ShowDialog() != true)
+            return;
+        _definition.Parameters = dialog.Parameters;
+        _definition.DataSources = dialog.Sources;
+        SchedulePreview();
+        Status.Text = dialog.Sources.Count == 0
+            ? "Data sources cleared. The preview still uses the open data file."
+            : "Data sources saved in the report. The preview still uses the open data file.";
+    }
+
     private void FillData_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -659,6 +674,7 @@ public partial class MainWindow : Window
         definition.Page ??= new PageSetup();
         definition.Page.Margin ??= new Margin();
         definition.Parameters ??= [];
+        definition.DataSources ??= [];
         definition.Header ??= new Band();
         definition.Body ??= new Band();
         definition.Footer ??= new Band();

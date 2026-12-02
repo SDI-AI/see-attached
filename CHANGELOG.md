@@ -11,7 +11,14 @@ Versions follow the sections already used in the README: v1, 1.1, 1.2, 1.21, 1.2
 - Barcode matrices come from ZXing.Net, Apache-2.0. The compiler draws the SVG itself.
 - A report can include a bar, line, or pie chart. The data is a bound collection or literal points, and a set path wins. The compiler writes inline SVG. Width, height, title, legend, axis labels, gridlines, value labels, series colors, a number format, and a minimum or maximum are saved on the block. A bar can be horizontal. The font comes from the block style.
 - An empty chart, or a chart that has no numbers to draw, shows an "Invalid chart" box and records a warning when `CompileOptions.Warnings` is set. The compile does not fail. A chart keeps at most 8 series and 36 points, and says so when it leaves some out.
-- Schema version 7 is current. Versions 1 through 6 still compile. Saving a report that has a chart writes version 7.
+- Saving a report that has a chart and no data source writes schema version 7. Versions 1 through 6 still compile.
+- A report can declare data sources. Each source is `sql` or `http`, and the fetched rows are merged into the data object under the source name. Passing a JSON data object still compiles, and that object wins over the sources.
+- SQL is a single SELECT with named parameters (`@name`) passed as ADO.NET parameters. SQL Server is built in (`Microsoft.Data.SqlClient`). Another provider is used by registering its `DbProviderFactory` and setting `provider`.
+- HTTP is a GET. The URL is a template, header values are secret names, and a JSON path selects the rows. The host allow-list is empty until the host sets it.
+- The report stores a connection name such as `Orders`, never a connection string or an API key. The host resolves the name from configuration or `REPORTCREATOR_SECRET_Orders`. A value that looks like a connection string is rejected.
+- Parameters can be `int` or `decimal` as well as string, number, date, and bool. `required` demands a value or a default before a fetch. A missing required parameter is reported and the fetch does not run. A source that fails adds a warning and an empty dataset, and the HTML still compiles.
+- The builder edits sources and parameters, tests a connection, and previews the first rows. The Blazor sample reads parameters from the query string and from a form. `fixtures/notice` is that form with made-up text.
+- Schema version 8 is current. A file with no data source keeps its version. Versions 1 through 7 still open.
 - `fixtures/sales-summary` is a sample with made-up regions, months, and amounts. A repeat prints one chart per region.
 - The Next.js sample uses 16.4.5, which clears the advisories reported against 16.4.0.
 

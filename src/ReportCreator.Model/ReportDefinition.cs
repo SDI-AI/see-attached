@@ -4,7 +4,7 @@ namespace ReportCreator.Model;
 
 public sealed class ReportDefinition
 {
-    public const int CurrentSchemaVersion = 7;
+    public const int CurrentSchemaVersion = 8;
 
     public const int MinimumSchemaVersion = 1;
 
@@ -15,6 +15,10 @@ public sealed class ReportDefinition
     public PageSetup Page { get; set; } = new();
 
     public List<ReportParameter> Parameters { get; set; } = [];
+
+    // Optional. Each source is fetched by name and merged into the data object.
+    // A report without sources keeps the schema version it already had.
+    public List<DataSource> DataSources { get; set; } = [];
 
     public Band Header { get; set; } = new();
 

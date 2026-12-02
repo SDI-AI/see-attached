@@ -59,7 +59,7 @@ Header, body, and footer each print once. Page header and page footer repeat on 
 
 ## Parameters and print fields
 
-A parameter is a value the caller passes next to the data. Declare it on the report. `kind` is `string`, `number`, `date`, or `bool`. `default` is optional. A missing parameter uses that default. A blank value does not.
+A parameter is a value the caller passes next to the data. Declare it on the report. `kind` is `string`, `number`, `int`, `decimal`, `date`, or `bool`. `default` is optional. A missing parameter uses that default. A blank value does not. `required` is for a data source: the fetch does not run until the value or the default is present.
 
 ```json
 "parameters": [
@@ -84,7 +84,82 @@ var html = ReportCompiler.Compile(definition, data, new CompileOptions
 });
 ```
 
-`PdfExportOptions` takes the same `Parameters` object and `Clock` when you export PDF. There is no prompt form. The caller asks the user.
+`PdfExportOptions` takes the same `Parameters` object and `Clock` when you export PDF. The compiler does not prompt. The Blazor sample reads the query string and shows a form when the report declares parameters.
+
+## Read rows from SQL Server
+
+A data source is optional. The report names a connection. It does not store the connection string.
+
+```json
+"parameters": [
+  { "name": "orderId", "kind": "int", "required": true }
+],
+"dataSources": [
+  {
+    "name": "lines",
+    "kind": "sql",
+    "connection": "Orders",
+    "command": "SELECT sku, qty, price FROM lines WHERE orderId = @orderId"
+  }
+]
+```
+
+`@orderId` is sent as a parameter. The query stays a single `SELECT`. Put the connection string in the host, not in the file:
+
+```text
+ConnectionStrings__Orders=Server=tcp:localhost,1433;Database=sample;User ID=reader;Password=<from the host secret store>;Encrypt=True
+```
+
+The same value can live at `ReportCreator:Secrets:Orders` or in `REPORTCREATOR_SECRET_Orders`. The SQL provider registers `Microsoft.Data.SqlClient`. For Postgres or SQLite, register that factory before the fetch and set `provider` on the source:
+
+```csharp
+// Npgsql is the host's package. This repo does not reference it.
+DbProviderFactories.RegisterFactory("Npgsql", NpgsqlFactory.Instance);
+```
+
+```csharp
+using System.Text.Json;
+using ReportCreator.Compile;
+
+var settings = DataSourceSettings.ForHost(configuration);
+var warnings = new List<string>();
+var html = await DataSourceEngine.CompileAsync(definition, data: null, new CompileOptions
+{
+    Warnings = warnings,
+    Parameters = JsonSerializer.SerializeToElement(new { orderId = 7 })
+}, settings);
+```
+
+`configuration` is the host's `IConfiguration`. The rows are a JSON array at `lines`. A table binds `dataPath` to `lines`. The command timeout defaults to 30 seconds and the fetch keeps at most 1000 rows. Give the database login read permission only. A failed query adds a warning and an empty array. The HTML still compiles. Pass a JSON object as `data` and the sources are not called.
+
+The builder's **Data sources** window adds the source, tests the connection with `SELECT 1`, and previews the first 20 rows. The PDF preview keeps using the open data file.
+
+## Read rows from an HTTP API
+
+An HTTP source is a GET. The URL can include `{orderId}`. The value is URL-encoded. `jsonPath` picks the array or object out of the response. Headers name secrets. They do not contain the key.
+
+```json
+{
+  "name": "lines",
+  "kind": "http",
+  "url": "https://api.example.test/orders/{orderId}/lines",
+  "jsonPath": "rows",
+  "headers": [
+    { "name": "Authorization", "secret": "CatalogKey" }
+  ]
+}
+```
+
+Allow the host, and store the header value, before the fetch:
+
+```text
+REPORTCREATOR_HTTP_HOSTS=api.example.test
+REPORTCREATOR_SECRET_CatalogKey=Bearer <from the host secret store>
+```
+
+`ReportCreator:HttpHosts` is the same list, separated by commas. Until a host is listed, the request is not sent. The response is capped at 1 MB and the request at 30 seconds. A redirect is not followed. A relative URL such as `/orders/{orderId}` uses the connection secret as the base URL. A missing required parameter is reported and nothing is fetched. OAuth, write-back, caching, and live refresh are not in this version.
+
+`fixtures/notice` has a string parameter and no data source. The Blazor sample shows it as Notice. Open `http://localhost:5250/?fixture=notice&heading=Sample` or type the heading in the form.
 
 ## See the invoice
 
@@ -176,7 +251,7 @@ Put the chart inside a repeat when each group should have its own. `dataPath` ca
 
 `fixtures/barcode` is a shipping label you can open in the builder or compile yourself. The Next.js sample shows it after `dotnet run --project samples/render-fixture`, on the Shipping label button. The Blazor sample has the same button. Sales summary is the chart sample, on its own button in both viewers.
 
-A letter can set the typeface on the block. A rule and a panel do not need a free canvas. The same JSON is what the builder saves, what the compiler paints, and what the PDF prints. Schema version 7 is current. A version 1, 2, 3, 4, 5, or 6 file still opens.
+A letter can set the typeface on the block. A rule and a panel do not need a free canvas. The same JSON is what the builder saves, what the compiler paints, and what the PDF prints. Schema version 8 is current. A version 1, 2, 3, 4, 5, 6, or 7 file still opens. A report with no data source keeps its version, so a chart still saves as version 7.
 
 ```json
 { "type": "text", "id": "greeting", "text": "Dear customer,", "fontFamily": "Times New Roman", "italic": true, "underline": true, "lineHeight": 1.35 }

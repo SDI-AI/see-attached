@@ -32,11 +32,16 @@ public static class ReportJson
 
         foreach (var property in typeInfo.Properties)
         {
-            if (property.Name is not ("parameters" or "Parameters"))
-                continue;
-
-            property.ShouldSerialize = static (parent, _) =>
-                parent is ReportDefinition definition && definition.Parameters is { Count: > 0 };
+            if (property.Name is "parameters" or "Parameters")
+            {
+                property.ShouldSerialize = static (parent, _) =>
+                    parent is ReportDefinition definition && definition.Parameters is { Count: > 0 };
+            }
+            else if (property.Name is "dataSources" or "DataSources")
+            {
+                property.ShouldSerialize = static (parent, _) =>
+                    parent is ReportDefinition definition && definition.DataSources is { Count: > 0 };
+            }
         }
     }
 
@@ -44,7 +49,7 @@ public static class ReportJson
     {
         ArgumentNullException.ThrowIfNull(definition);
         // A watermark is version 5. A barcode is version 6. A chart is version 7.
-        // Older files record that when they are saved.
+        // A data source is version 8. Older files record that when they are saved.
         var required = RequiredSchema(definition);
         if (definition.SchemaVersion < required)
             definition.SchemaVersion = required;
@@ -53,6 +58,8 @@ public static class ReportJson
 
     private static int RequiredSchema(ReportDefinition definition)
     {
+        if (definition.DataSources is { Count: > 0 })
+            return 8;
         if (ContainsChart(definition))
             return 7;
         if (ContainsBarcode(definition))

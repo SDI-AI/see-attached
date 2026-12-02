@@ -18,6 +18,7 @@
     <Content Include="..\..\fixtures\watermark\*.json" Link="fixtures\watermark\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\fixtures\barcode\*.json" Link="fixtures\barcode\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\fixtures\sales-summary\*.json" Link="fixtures\sales-summary\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\fixtures\notice\*.json" Link="fixtures\notice\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
     <PackageReference Include="xunit.v3" Version="4.0.2" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace ReportCreator.Model;
 
@@ -7,7 +8,9 @@ public enum ParameterKind
     String,
     Number,
     Date,
-    Bool
+    Bool,
+    Int,
+    Decimal
 }
 
 public sealed class ReportParameter
@@ -17,6 +20,10 @@ public sealed class ReportParameter
     public ParameterKind Kind { get; set; } = ParameterKind.String;
 
     public string? Default { get; set; }
+
+    // A data source will not run until this parameter has a value or a default.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Required { get; set; }
 }
 
 public static class ParameterRules
@@ -40,10 +47,15 @@ public static class ParameterRules
                 return false;
             case ParameterKind.String:
                 return true;
-            case ParameterKind.Number when decimal.TryParse(parameter.Default, NumberStyles.Number, CultureInfo.InvariantCulture, out _):
+            case ParameterKind.Number or ParameterKind.Decimal when decimal.TryParse(parameter.Default, NumberStyles.Number, CultureInfo.InvariantCulture, out _):
                 return true;
-            case ParameterKind.Number:
+            case ParameterKind.Number or ParameterKind.Decimal:
                 problem = "is not a number";
+                return false;
+            case ParameterKind.Int when int.TryParse(parameter.Default, NumberStyles.Integer, CultureInfo.InvariantCulture, out _):
+                return true;
+            case ParameterKind.Int:
+                problem = "is not an integer";
                 return false;
             case ParameterKind.Date when DateTime.TryParse(parameter.Default, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _):
                 return true;
