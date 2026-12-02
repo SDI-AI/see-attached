@@ -6,6 +6,7 @@ const reports: Record<string, { title: string; src: string }> = {
   invoice: { title: "Invoice", src: "/invoice.html" },
   orders: { title: "Orders", src: "/orders.html" },
   barcode: { title: "Shipping label", src: "/barcode.html" },
+  sales: { title: "Sales summary", src: "/sales-summary.html" },
 };
 
 export default function HomePage() {
@@ -26,6 +27,9 @@ export default function HomePage() {
         </button>
         <button type="button" onClick={() => setReport("barcode")}>
           Shipping label
+        </button>
+        <button type="button" onClick={() => setReport("sales")}>
+          Sales summary
         </button>
         <button type="button" onClick={() => setZoom((value) => Math.max(50, value - 10))} disabled={zoom <= 50}>
           Smaller

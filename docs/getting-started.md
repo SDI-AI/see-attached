@@ -121,6 +121,7 @@ Every block needs its own id: letters, digits, `_`, or `-`, up to 64 characters.
 | Columns | One to eight columns. Set `widthMm` or `weight` on a column. A column with neither shares the remaining width. The builder can add a text, field, spacer, table, or panel inside a column. A columns block may contain one more columns block, and that inner block cannot contain another. |
 | Table | Rows from an array of objects. Column paths are read from each row. Sum, Count, and Avg print in a footer. The header row repeats when the table continues on the next page. A column `widthMm` is written on a `colgroup`, so the width holds when the header is hidden and when a group title spans the table. **Group by** is a path on each row. **Group totals** print under each group. **Running total** replaces that column with the sum so far and starts again at each group. |
 | Barcode | A Code 128, Code 39, QR Code, EAN-13, UPC-A, Data Matrix, or PDF417 symbol. `value` is a literal. `path` reads the current record, and a set path wins over `value`. The compiler writes inline SVG at the block's width and height in millimetres. |
+| Chart | A bar, line, or pie chart. `dataPath` reads an array, and a set path wins over literal `points`. The compiler writes inline SVG. Width and height are millimetres. |
 
 A text block mixes words and values:
 
@@ -142,11 +143,40 @@ A barcode is the same kind of block. `symbology` is `code128`, `code39`, `qrCode
 { "type": "barcode", "id": "reference", "symbology": "qrCode", "value": "SHIP-REF-2048", "errorCorrection": "medium", "widthMm": 32, "heightMm": 32 }
 ```
 
-An empty value does not fail the compile. Neither does a value the symbology rejects, such as letters in an EAN-13 or a bad check digit. The block draws a dashed box that says "Invalid barcode". The HTML carries the reason on `data-warning`. Pass a list as `CompileOptions.Warnings` and the compiler adds the same sentence there. EAN-13 takes 12 or 13 digits. Twelve digits gain a check digit. UPC-A takes 11 or 12 digits and follows the same rule. Code 39 allows digits, uppercase letters, a space, and `- . $ / + %`. The text line is only drawn for Code 128, Code 39, EAN-13, and UPC-A. QR Code and Data Matrix scan more reliably when the width and the height match. There is no GS1 mode. Store the value as a string. Saving a report that contains a barcode writes schema version 6.
+An empty value does not fail the compile. Neither does a value the symbology rejects, such as letters in an EAN-13 or a bad check digit. The block draws a dashed box that says "Invalid barcode". The HTML carries the reason on `data-warning`. Pass a list as `CompileOptions.Warnings` and the compiler adds the same sentence there. EAN-13 takes 12 or 13 digits. Twelve digits gain a check digit. UPC-A takes 11 or 12 digits and follows the same rule. Code 39 allows digits, uppercase letters, a space, and `- . $ / + %`. The text line is only drawn for Code 128, Code 39, EAN-13, and UPC-A. QR Code and Data Matrix scan more reliably when the width and the height match. There is no GS1 mode. Store the value as a string. Saving a report that contains a barcode and no chart writes schema version 6.
 
-`fixtures/barcode` is a shipping label you can open in the builder or compile yourself. The Next.js sample shows it after `dotnet run --project samples/render-fixture`, on the Shipping label button. The Blazor sample has the same button.
+A chart is the same kind of block. `kind` is `bar`, `line`, or `pie`. `horizontal` applies to a bar. `dataPath` is the array, `categoryPath` is the category or the pie label, and `series` lists the numeric fields. `points` is the literal data, each with a `label` and a `values` array. A set `dataPath` wins, including when the array is missing or empty. `title`, `showLegend`, `legendPosition` (`bottom`, `top`, `right`, or `left`), `xAxis`, `yAxis`, `showGrid`, `showValues`, `format`, `minimum`, and `maximum` are optional. `color` on a series is `#RGB` or `#RRGGBB`. Leave it unset and the chart uses a built-in palette. Font family, size, bold, italic, and color come from the block style. A pie draws the first series only. A chart keeps the first 8 series and the first 36 points.
 
-A letter can set the typeface on the block. A rule and a panel do not need a free canvas. The same JSON is what the builder saves, what the compiler paints, and what the PDF prints. Schema version 6 is current. A version 1, 2, 3, 4, or 5 file still opens.
+```json
+{
+  "type": "chart",
+  "id": "quarters",
+  "kind": "bar",
+  "title": "Units by quarter",
+  "dataPath": "quarters",
+  "categoryPath": "name",
+  "widthMm": 160,
+  "heightMm": 80,
+  "showValues": true,
+  "format": "0",
+  "yAxis": "Units",
+  "series": [
+    { "name": "Lamps", "path": "lamps", "color": "#1d4ed8" },
+    { "name": "Chairs", "path": "chairs", "color": "#0f766e" }
+  ]
+}
+```
+
+```json
+{ "type": "chart", "id": "mix", "kind": "pie", "title": "Product mix", "dataPath": "shares", "categoryPath": "label", "series": [{ "name": "Amount", "path": "amount" }] }
+{ "type": "chart", "id": "fallback", "kind": "line", "points": [{ "label": "Jan", "values": [40] }, { "label": "Feb", "values": [55] }] }
+```
+
+Put the chart inside a repeat when each group should have its own. `dataPath` can be `item.months`. An empty chart draws a dashed box that says "Invalid chart". A pie with no positive value does the same. The HTML carries the reason on `data-warning`. Pass a list as `CompileOptions.Warnings` and the compiler adds the same sentence there. The SVG has no script, so the PDF matches the HTML. The builder adds a chart from the block list. Saving a report that contains a chart writes schema version 7. `fixtures/sales-summary` is a sample. The regions and the amounts are made up.
+
+`fixtures/barcode` is a shipping label you can open in the builder or compile yourself. The Next.js sample shows it after `dotnet run --project samples/render-fixture`, on the Shipping label button. The Blazor sample has the same button. Sales summary is the chart sample, on its own button in both viewers.
+
+A letter can set the typeface on the block. A rule and a panel do not need a free canvas. The same JSON is what the builder saves, what the compiler paints, and what the PDF prints. Schema version 7 is current. A version 1, 2, 3, 4, 5, or 6 file still opens.
 
 ```json
 { "type": "text", "id": "greeting", "text": "Dear customer,", "fontFamily": "Times New Roman", "italic": true, "underline": true, "lineHeight": 1.35 }

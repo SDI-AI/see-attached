@@ -55,7 +55,35 @@ Setup, the WPF builder, and code samples are in [docs/getting-started.md](docs/g
 - A barcode block encodes a bound path or a literal value and compiles to inline SVG. The same SVG is what the PDF prints and what the Blazor and Next.js viewers show. This is the sort of mark that is common on migrated Crystal Reports labels and invoices.
 - Symbologies are Code 128, Code 39, QR Code, EAN-13, UPC-A, Data Matrix, and PDF417. Width and height are millimetres. A linear code can print the value underneath. QR Code has an error-correction level. Color, background, quiet zone, and alignment are optional.
 - An empty value, or a value the symbology cannot encode, draws a dashed box labeled "Invalid barcode" and does not fail the compile. The reason is a `data-warning` attribute. Pass `CompileOptions.Warnings` to collect the same text.
-- Report schema version 6 is current. Version 1, 2, 3, 4, and 5 files still open. A file gains version 6 when it is saved with a barcode. `fixtures/barcode` is a sample shipping label. The numbers are made up.
+- A chart block draws a bar, line, or pie chart as inline SVG. A bar can be horizontal. The chart binds a collection, or it uses literal points. A set data path wins over the literal points. Width and height are millimetres. Title, legend, axis labels, gridlines, value labels, series colors, a number format, and a minimum or maximum are optional. The font comes from the block style.
+- An empty chart, or a chart whose numbers cannot be drawn, shows a dashed box labeled "Invalid chart" and does not fail the compile. The reason is a `data-warning` attribute, and the same sentence is added to `CompileOptions.Warnings` when that list is set. Series past 8 and points past 36 are left out, and that is a warning too.
+- Report schema version 7 is current. Version 1, 2, 3, 4, 5, and 6 files still open. A file gains version 7 when it is saved with a chart. A barcode without a chart still saves as version 6. `fixtures/barcode` is a sample shipping label. `fixtures/sales-summary` is a sample chart. The names and amounts are made up.
+
+## Charts
+
+A chart is a block. `kind` is `bar`, `line`, or `pie`. `horizontal` turns a bar chart on its side. `dataPath` reads an array. `categoryPath` is the category, or the pie label. Each entry in `series` is a numeric field. Leave `dataPath` empty to use `points` instead. When both are set, the path wins.
+
+```json
+{
+  "type": "chart",
+  "id": "quarters",
+  "kind": "bar",
+  "title": "Units by quarter",
+  "dataPath": "quarters",
+  "categoryPath": "name",
+  "widthMm": 160,
+  "heightMm": 80,
+  "showValues": true,
+  "format": "0",
+  "yAxis": "Units",
+  "series": [
+    { "name": "Lamps", "path": "lamps", "color": "#1d4ed8" },
+    { "name": "Chairs", "path": "chairs", "color": "#0f766e" }
+  ]
+}
+```
+
+A pie uses the same shape, with one series for the value. A repeat can hold a chart, so each group prints its own. The SVG has no script. The PDF prints that SVG. `fixtures/sales-summary` is the sample.
 
 ## What 1.27 adds
 
@@ -104,7 +132,7 @@ Setup, the WPF builder, and code samples are in [docs/getting-started.md](docs/g
 
 ## Not in this version
 
-Charts, a formula language, raw HTML in text, right-to-left layout, and a free canvas.
+A formula language, raw HTML in text, right-to-left layout, and a free canvas.
 
 ## Projects
 
@@ -117,11 +145,12 @@ Charts, a formula language, raw HTML in text, right-to-left layout, and a free c
 | `src/ReportCreator.Builder` | WPF builder |
 | `samples/viewer-blazor` | Blazor host for the invoice fixture |
 | `samples/viewer-next` | Next.js host for the same HTML |
-| `samples/render-fixture` | Writes `samples/viewer-next/public/invoice.html`, `orders.html`, and `barcode.html` |
+| `samples/render-fixture` | Writes `samples/viewer-next/public/invoice.html`, `orders.html`, `barcode.html`, and `sales-summary.html` |
 | `fixtures/invoice` | Invoice definition and data |
 | `fixtures/orders` | Nested repeats, four columns, and styled panels |
 | `fixtures/watermark` | A page watermark on a multi-page notice |
 | `fixtures/barcode` | A shipping label with linear codes, a QR code, Data Matrix, and PDF417 |
+| `fixtures/sales-summary` | Bar, line, and pie charts, plus one bar chart per region |
 | `tests/ReportCreator.Compile.Tests` | HTML checks, no browser |
 | `tests/ReportCreator.Pdf.Tests` | Page size, text, and a table that crosses pages |
 | `Dockerfile` | Blazor sample image with Chromium installed |
@@ -154,7 +183,7 @@ Blazor sample (compiles the invoice, zoom, print, and Make PDF):
 dotnet run --project samples/viewer-blazor --launch-profile http
 ```
 
-The page is `http://localhost:5250`. Invoice is the default. Shipping label opens `fixtures/barcode`. The report iframe is sandboxed with `allow-same-origin` and `allow-modals` only, so report markup cannot run script. Set `REPORTCREATOR_CONTAINER=1` before launch when the sample itself runs in a locked-down container. The library does not read that variable.
+The page is `http://localhost:5250`. Invoice is the default. Shipping label opens `fixtures/barcode`. Sales summary opens `fixtures/sales-summary`. The report iframe is sandboxed with `allow-same-origin` and `allow-modals` only, so report markup cannot run script. Set `REPORTCREATOR_CONTAINER=1` before launch when the sample itself runs in a locked-down container. The library does not read that variable.
 
 Next.js sample (display only, no PDF button):
 
@@ -165,7 +194,7 @@ npm install
 npm run dev
 ```
 
-`npm install` and `npm run dev` must run inside `samples/viewer-next`. Do not add a `package.json` at the repository root. The page has Invoice, Orders, and Shipping label. Shipping label is `fixtures/barcode`, written to `public/barcode.html` by the fixture renderer. Next.js 16 added `@types/node` 26.6.5 as a sample dev dependency the first time `next build` saw TypeScript. It is not used by the .NET libraries.
+`npm install` and `npm run dev` must run inside `samples/viewer-next`. Do not add a `package.json` at the repository root. The page has Invoice, Orders, Shipping label, and Sales summary. Shipping label is `fixtures/barcode`, written to `public/barcode.html` by the fixture renderer. Sales summary is `fixtures/sales-summary`, written to `public/sales-summary.html`. Next.js 16 added `@types/node` 26.6.5 as a sample dev dependency the first time `next build` saw TypeScript. It is not used by the .NET libraries.
 
 The WPF builder is `src/ReportCreator.Builder`. File menu: new report, the invoice sample, open and save JSON or a `.rcreport` zip, open and save a `.rcdata` data file, export HTML, and export PDF. Page setup edits paper, orientation, margins, page-header height, page-footer height, page numbers, and whether page 1 is numbered. Select a block in the list and edit it in the property panel. The Data expander shows the data file name. Edit data opens one window: a tree of nodes on the left, and the selected node on the right. A plus on the root, an object, or a 1:N adds a field under that node. A collection such as invoice.items is a 1:N nested under the invoice object. The sample values live in that same file. Insert missing fields adds paths the open report binds and leaves values already set. The same data file can be opened with another report. Saving the report does not write the data into it. Reorder with Up and Down. The preview is the PDF, shown in WebView2, and it refreshes about half a second after the report or the data changes. Selecting a block does not reprint. WebView2 needs the WebView2 runtime, and PDF preview needs Chromium installed for the builder output.
 

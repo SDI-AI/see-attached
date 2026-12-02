@@ -41,11 +41,27 @@ public enum AggregateKind
     Avg
 }
 
+public enum ChartKind
+{
+    Bar,
+    Line,
+    Pie
+}
+
+public enum ChartLegendPosition
+{
+    Bottom,
+    Top,
+    Right,
+    Left
+}
+
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(TextBlock), "text")]
 [JsonDerivedType(typeof(FieldBlock), "field")]
 [JsonDerivedType(typeof(ImageBlock), "image")]
 [JsonDerivedType(typeof(BarcodeBlock), "barcode")]
+[JsonDerivedType(typeof(ChartBlock), "chart")]
 [JsonDerivedType(typeof(SpacerBlock), "spacer")]
 [JsonDerivedType(typeof(ColumnsBlock), "columns")]
 [JsonDerivedType(typeof(TableBlock), "table")]
@@ -207,6 +223,68 @@ public sealed class BarcodeBlock : Block
     public int? QuietZone { get; set; }
 
     public TextAlign Align { get; set; } = TextAlign.Left;
+}
+
+public sealed class ChartSeries
+{
+    public string Name { get; set; } = "";
+
+    public string Path { get; set; } = "";
+
+    public string? Color { get; set; }
+}
+
+public sealed class ChartPoint
+{
+    public string Label { get; set; } = "";
+
+    public List<decimal> Values { get; set; } = [];
+}
+
+public sealed class ChartBlock : Block
+{
+    public const int MaxSeries = 8;
+
+    public const int MaxPoints = 36;
+
+    public ChartKind Kind { get; set; } = ChartKind.Bar;
+
+    // Bar only. Line and pie ignore it.
+    public bool Horizontal { get; set; }
+
+    // Used when DataPath is empty. A set path wins, the same way a barcode path wins.
+    public string? DataPath { get; set; }
+
+    // Category for a bar or line. Slice label for a pie.
+    public string? CategoryPath { get; set; }
+
+    public List<ChartSeries> Series { get; set; } = [];
+
+    public List<ChartPoint> Points { get; set; } = [];
+
+    public decimal? WidthMm { get; set; }
+
+    public decimal? HeightMm { get; set; }
+
+    public string? Title { get; set; }
+
+    public bool ShowLegend { get; set; } = true;
+
+    public ChartLegendPosition LegendPosition { get; set; } = ChartLegendPosition.Bottom;
+
+    public string? XAxis { get; set; }
+
+    public string? YAxis { get; set; }
+
+    public bool ShowGrid { get; set; } = true;
+
+    public bool ShowValues { get; set; }
+
+    public string? Format { get; set; }
+
+    public decimal? Minimum { get; set; }
+
+    public decimal? Maximum { get; set; }
 }
 
 public sealed class SpacerBlock : Block

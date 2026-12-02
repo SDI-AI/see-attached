@@ -623,6 +623,21 @@ public partial class MainWindow : Window
         "Field" => new FieldBlock { Id = NewId(), Path = "name" },
         "Image" => new ImageBlock { Id = NewId(), Source = TinyPng, Alt = "", WidthMm = 40 },
         "Barcode" => new BarcodeBlock { Id = NewId(), Value = "SAMPLE-001", ShowText = true, WidthMm = 50, HeightMm = 18 },
+        "Chart" => new ChartBlock
+        {
+            Id = NewId(),
+            Title = "Chart",
+            WidthMm = 140,
+            HeightMm = 80,
+            ShowLegend = true,
+            ShowGrid = true,
+            Series = [new ChartSeries { Name = "Amount", Path = "amount" }],
+            Points =
+            [
+                new ChartPoint { Label = "North", Values = [12] },
+                new ChartPoint { Label = "South", Values = [9] }
+            ]
+        },
         "Spacer" => new SpacerBlock { Id = NewId(), HeightMm = 6 },
         "Columns" => new ColumnsBlock { Id = NewId(), Columns = [new Column(), new Column()] },
         "Rule" => new RuleBlock { Id = NewId(), ThicknessMm = 0.3m },
@@ -685,6 +700,9 @@ public partial class MainWindow : Window
             BarcodeBlock barcode => string.IsNullOrWhiteSpace(barcode.Path)
                 ? string.IsNullOrWhiteSpace(barcode.Value) ? "Barcode" : FirstLine(barcode.Value)
                 : barcode.Path,
+            ChartBlock chart => string.IsNullOrWhiteSpace(chart.Title)
+                ? string.IsNullOrWhiteSpace(chart.DataPath) ? "Chart" : chart.DataPath
+                : FirstLine(chart.Title),
             SpacerBlock spacer => spacer.HeightMm.ToString(System.Globalization.CultureInfo.CurrentCulture) + " mm",
             ColumnsBlock columns => columns.Columns.Count + (columns.Columns.Count == 1 ? " column" : " columns"),
             RuleBlock => "Rule",

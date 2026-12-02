@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 7,
+  "name": "Sales summary",
+  "page": {
+    "paper": "a4",
+    "orientation": "portrait",
+    "margin": { "top": 14, "right": 14, "bottom": 14, "left": 14 }
+  },
+  "header": {
+    "blocks": [
+      {
+        "type": "text",
+        "id": "title",
+        "text": "Sales summary",
+        "bold": true,
+        "fontSizePt": 22
+      },
+      {
+        "type": "text",
+        "id": "meta",
+        "text": "{company} · {period}",
+        "color": "#6b7280"
+      }
+    ]
+  },
+  "body": {
+    "blocks": [
+      {
+        "type": "chart",
+        "id": "quarters",
+        "kind": "bar",
+        "title": "Units by quarter",
+        "dataPath": "quarters",
+        "categoryPath": "name",
+        "widthMm": 170,
+        "heightMm": 78,
+        "showLegend": true,
+        "legendPosition": "bottom",
+        "showGrid": true,
+        "showValues": true,
+        "format": "0",
+        "yAxis": "Units",
+        "series": [
+          { "name": "Lamps", "path": "lamps", "color": "#1d4ed8" },
+          { "name": "Chairs", "path": "chairs", "color": "#0f766e" }
+        ]
+      },
+      {
+        "type": "chart",
+        "id": "trend",
+        "kind": "line",
+        "title": "Monthly trend",
+        "dataPath": "trend",
+        "categoryPath": "month",
+        "widthMm": 170,
+        "heightMm": 68,
+        "showLegend": false,
+        "showGrid": true,
+        "xAxis": "Month",
+        "yAxis": "Units",
+        "series": [
+          { "name": "Units", "path": "amount", "color": "#c2410c" }
+        ]
+      },
+      {
+        "type": "chart",
+        "id": "mix",
+        "kind": "pie",
+        "title": "Product mix",
+        "dataPath": "shares",
+        "categoryPath": "label",
+        "widthMm": 150,
+        "heightMm": 78,
+        "showLegend": true,
+        "legendPosition": "right",
+        "series": [
+          { "name": "Amount", "path": "amount" }
+        ]
+      },
+      {
+        "type": "text",
+        "id": "regions-label",
+        "text": "By region",
+        "bold": true,
+        "fontSizePt": 14
+      },
+      {
+        "type": "repeat",
+        "id": "regions",
+        "dataPath": "regions",
+        "blocks": [
+          {
+            "type": "text",
+            "id": "region-name",
+            "text": "{item.name}",
+            "bold": true
+          },
+          {
+            "type": "chart",
+            "id": "region-chart",
+            "kind": "bar",
+            "horizontal": true,
+            "dataPath": "item.months",
+            "categoryPath": "month",
+            "widthMm": 150,
+            "heightMm": 36,
+            "showLegend": false,
+            "showGrid": false,
+            "series": [
+              { "name": "Amount", "path": "amount", "color": "#7c3aed" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

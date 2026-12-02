@@ -13,6 +13,7 @@
     <div class="actions">
         <button type="button" @onclick='() => Show("invoice")' disabled="@_busy">Invoice</button>
         <button type="button" @onclick='() => Show("barcode")' disabled="@_busy">Shipping label</button>
+        <button type="button" @onclick='() => Show("sales-summary")' disabled="@_busy">Sales summary</button>
         <button type="button" @onclick="MakePdfAsync" disabled="@_busy">@_pdfLabel</button>
         @if (_error is not null)
         {

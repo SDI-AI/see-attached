@@ -96,6 +96,9 @@ internal static class PropertyEditor
                 AddOptionalMm(panel, "Width mm", image.WidthMm, value => image.WidthMm = value, preview);
                 AddOptionalMm(panel, "Height mm", image.HeightMm, value => image.HeightMm = value, preview);
                 break;
+            case ChartBlock chart:
+                AddChart(panel, chart, preview, rebuild);
+                break;
             case BarcodeBlock barcode:
                 AddLabel(panel, "Symbology");
                 AddEnum(panel, barcode.Symbology, value => barcode.Symbology = value, preview);
@@ -157,6 +160,7 @@ internal static class PropertyEditor
         FieldBlock => "Field",
         ImageBlock => "Image",
         BarcodeBlock => "Barcode",
+        ChartBlock => "Chart",
         SpacerBlock => "Spacer",
         ColumnsBlock => "Columns",
         TableBlock => "Table",
@@ -166,9 +170,173 @@ internal static class PropertyEditor
         _ => "Block"
     };
 
+    private static void AddChart(StackPanel panel, ChartBlock chart, Action preview, Action rebuild)
+    {
+        chart.Series ??= [];
+        chart.Points ??= [];
+        AddLabel(panel, "Chart");
+        AddEnum(panel, chart.Kind, value => chart.Kind = value, preview);
+        AddCheck(panel, "Horizontal bars", chart.Horizontal, value =>
+        {
+            chart.Horizontal = value;
+            preview();
+        });
+        AddText(panel, "Title", chart.Title ?? "", value => chart.Title = Blank(value), preview, multiline: false);
+        AddText(panel, "Data path", chart.DataPath ?? "", value => chart.DataPath = Blank(value), preview, multiline: false);
+        AddText(panel, "Category path", chart.CategoryPath ?? "", value => chart.CategoryPath = Blank(value), preview, multiline: false);
+        AddOptionalMm(panel, "Width mm", chart.WidthMm, value => chart.WidthMm = value, preview);
+        AddOptionalMm(panel, "Height mm", chart.HeightMm, value => chart.HeightMm = value, preview);
+        AddCheck(panel, "Legend", chart.ShowLegend, value =>
+        {
+            chart.ShowLegend = value;
+            preview();
+        });
+        AddLabel(panel, "Legend position");
+        AddEnum(panel, chart.LegendPosition, value => chart.LegendPosition = value, preview);
+        AddText(panel, "X axis", chart.XAxis ?? "", value => chart.XAxis = Blank(value), preview, multiline: false);
+        AddText(panel, "Y axis", chart.YAxis ?? "", value => chart.YAxis = Blank(value), preview, multiline: false);
+        AddCheck(panel, "Gridlines", chart.ShowGrid, value =>
+        {
+            chart.ShowGrid = value;
+            preview();
+        });
+        AddCheck(panel, "Value labels", chart.ShowValues, value =>
+        {
+            chart.ShowValues = value;
+            preview();
+        });
+        AddText(panel, "Number format", chart.Format ?? "", value => chart.Format = Blank(value), preview, multiline: false);
+        AddOptionalMm(panel, "Minimum", chart.Minimum, value => chart.Minimum = value, preview);
+        AddOptionalMm(panel, "Maximum", chart.Maximum, value => chart.Maximum = value, preview);
+        AddFontFamily(panel, chart.Style?.FontFamily, value =>
+        {
+            var style = EnsureStyle(chart);
+            style.FontFamily = value;
+            Tidy(chart);
+            preview();
+        }, preview);
+        AddOptionalMm(panel, "Font pt", chart.Style?.FontSizePt, value =>
+        {
+            var style = EnsureStyle(chart);
+            style.FontSizePt = value;
+            Tidy(chart);
+            preview();
+        }, preview);
+        AddCheck(panel, "Bold", chart.Style?.Bold == true, value =>
+        {
+            var style = EnsureStyle(chart);
+            style.Bold = value ? true : null;
+            Tidy(chart);
+            preview();
+        });
+        AddCheck(panel, "Italic", chart.Style?.Italic == true, value =>
+        {
+            var style = EnsureStyle(chart);
+            style.Italic = value;
+            Tidy(chart);
+            preview();
+        });
+        AddText(panel, "Font color", chart.Style?.Color ?? "", value =>
+        {
+            var style = EnsureStyle(chart);
+            style.Color = Blank(value);
+            Tidy(chart);
+            preview();
+        }, preview, multiline: false);
+
+        AddLabel(panel, "Series");
+        foreach (var series in chart.Series.ToList())
+        {
+            var box = new Border
+            {
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0xD9, 0xD6, 0xCE)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            var stack = new StackPanel();
+            AddText(stack, "Name", series.Name, value => series.Name = value, preview, multiline: false);
+            AddText(stack, "Path", series.Path, value => series.Path = value, preview, multiline: false);
+            AddText(stack, "Color", series.Color ?? "", value => series.Color = Blank(value), preview, multiline: false);
+            var remove = Quiet("Remove series");
+            remove.Click += (_, _) =>
+            {
+                chart.Series.Remove(series);
+                rebuild();
+                preview();
+            };
+            stack.Children.Add(remove);
+            box.Child = stack;
+            panel.Children.Add(box);
+        }
+
+        var addSeries = Quiet("Add series");
+        addSeries.Click += (_, _) =>
+        {
+            chart.Series.Add(new ChartSeries { Name = "Series", Path = "value" });
+            rebuild();
+            preview();
+        };
+        panel.Children.Add(addSeries);
+
+        AddLabel(panel, "Literal points");
+        foreach (var point in chart.Points.ToList())
+        {
+            var box = new Border
+            {
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0xD9, 0xD6, 0xCE)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(10),
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            var stack = new StackPanel();
+            AddText(stack, "Label", point.Label, value => point.Label = value, preview, multiline: false);
+            AddText(stack, "Values", string.Join(", ", point.Values.Select(value => value.ToString(CultureInfo.CurrentCulture))), value =>
+            {
+                point.Values = ParseChartValues(value);
+            }, preview, multiline: false);
+            var remove = Quiet("Remove point");
+            remove.Click += (_, _) =>
+            {
+                chart.Points.Remove(point);
+                rebuild();
+                preview();
+            };
+            stack.Children.Add(remove);
+            box.Child = stack;
+            panel.Children.Add(box);
+        }
+
+        var addPoint = Quiet("Add point");
+        addPoint.Click += (_, _) =>
+        {
+            chart.Points.Add(new ChartPoint { Label = "Label", Values = [1] });
+            rebuild();
+            preview();
+        };
+        panel.Children.Add(addPoint);
+    }
+
+    private static List<decimal> ParseChartValues(string text)
+    {
+        var values = new List<decimal>();
+        foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (decimal.TryParse(part, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed)
+                || decimal.TryParse(part, NumberStyles.Number, CultureInfo.InvariantCulture, out parsed))
+                values.Add(parsed);
+        }
+
+        return values;
+    }
+
     private static void AddRepeatTools(StackPanel panel, RepeatBlock repeat, Action preview, Action rebuild)
     {
-        var kind = new ComboBox { ItemsSource = new[] { "Text", "Field", "Table", "Columns", "Panel", "Repeat" }, SelectedIndex = 0 };
+        var kind = new ComboBox { ItemsSource = new[] { "Text", "Field", "Chart", "Table", "Columns", "Panel", "Repeat" }, SelectedIndex = 0 };
         Use(kind, "FieldCombo");
         panel.Children.Add(kind);
         var button = Quiet("Add inside repeat");
@@ -226,7 +394,7 @@ internal static class PropertyEditor
 
     private static void AddPanelTools(StackPanel panel, PanelBlock container, Action preview, Action rebuild)
     {
-        var kind = new ComboBox { ItemsSource = new[] { "Text", "Field", "Image", "Barcode", "Spacer", "Rule", "Table" }, SelectedIndex = 0 };
+        var kind = new ComboBox { ItemsSource = new[] { "Text", "Field", "Image", "Barcode", "Chart", "Spacer", "Rule", "Table" }, SelectedIndex = 0 };
         Use(kind, "FieldCombo");
         panel.Children.Add(kind);
         var button = Quiet("Add inside panel");
@@ -841,6 +1009,21 @@ internal static class PropertyEditor
         "Field" => new FieldBlock { Id = NewId(), Path = "name" },
         "Image" => new ImageBlock { Id = NewId(), Source = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", Alt = "" },
         "Barcode" => new BarcodeBlock { Id = NewId(), Value = "SAMPLE-001", ShowText = true, WidthMm = 50, HeightMm = 18 },
+        "Chart" => new ChartBlock
+        {
+            Id = NewId(),
+            Title = "Chart",
+            WidthMm = 140,
+            HeightMm = 80,
+            ShowLegend = true,
+            ShowGrid = true,
+            Series = [new ChartSeries { Name = "Amount", Path = "amount" }],
+            Points =
+            [
+                new ChartPoint { Label = "North", Values = [12] },
+                new ChartPoint { Label = "South", Values = [9] }
+            ]
+        },
         "Rule" => new RuleBlock { Id = NewId(), ThicknessMm = 0.3m },
         "Panel" => new PanelBlock { Id = NewId() },
         "Columns" => new ColumnsBlock { Id = NewId(), Columns = [new Column(), new Column()] },

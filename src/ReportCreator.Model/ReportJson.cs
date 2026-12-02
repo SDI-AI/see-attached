@@ -43,7 +43,8 @@ public static class ReportJson
     public static string Write(ReportDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        // A watermark is version 5. A barcode is version 6. Older files record that when they are saved.
+        // A watermark is version 5. A barcode is version 6. A chart is version 7.
+        // Older files record that when they are saved.
         var required = RequiredSchema(definition);
         if (definition.SchemaVersion < required)
             definition.SchemaVersion = required;
@@ -52,11 +53,48 @@ public static class ReportJson
 
     private static int RequiredSchema(ReportDefinition definition)
     {
+        if (ContainsChart(definition))
+            return 7;
         if (ContainsBarcode(definition))
             return 6;
         if (definition.Page?.Watermark is not null)
             return 5;
         return definition.SchemaVersion;
+    }
+
+    private static bool ContainsChart(ReportDefinition definition) =>
+        ContainsChart(definition.PageHeader?.Blocks)
+        || ContainsChart(definition.Header?.Blocks)
+        || ContainsChart(definition.Body?.Blocks)
+        || ContainsChart(definition.Footer?.Blocks)
+        || ContainsChart(definition.PageFooter?.Blocks);
+
+    private static bool ContainsChart(List<Block>? blocks)
+    {
+        if (blocks is null)
+            return false;
+
+        foreach (var block in blocks)
+        {
+            switch (block)
+            {
+                case ChartBlock:
+                    return true;
+                case ColumnsBlock columns:
+                    foreach (var column in columns.Columns)
+                    {
+                        if (ContainsChart(column.Blocks))
+                            return true;
+                    }
+                    break;
+                case PanelBlock panel when ContainsChart(panel.Blocks):
+                    return true;
+                case RepeatBlock repeat when ContainsChart(repeat.Blocks):
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool ContainsBarcode(ReportDefinition definition) =>

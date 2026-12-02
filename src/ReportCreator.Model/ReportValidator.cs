@@ -221,6 +221,44 @@ public static partial class ReportValidator
                 if (image.Alt.Length > 200)
                     errors.Add($"{where} alt text is too long.");
                 break;
+            case ChartBlock chart:
+                if (!Enum.IsDefined(chart.Kind))
+                    errors.Add($"{where} chart type is not recognized.");
+                if (!Enum.IsDefined(chart.LegendPosition))
+                    errors.Add($"{where} legend position is not recognized.");
+                if (!string.IsNullOrWhiteSpace(chart.DataPath) && !StyleRules.IsBindingPath(chart.DataPath))
+                    errors.Add($"{where} needs a binding path such as regions.months.");
+                CheckParameter(chart.DataPath, where, parameters, errors);
+                if (!string.IsNullOrWhiteSpace(chart.CategoryPath) && !StyleRules.IsBindingPath(chart.CategoryPath))
+                    errors.Add($"{where} category path must look like name.");
+                CheckParameter(chart.CategoryPath, where, parameters, errors);
+                chart.Series ??= [];
+                chart.Points ??= [];
+                foreach (var series in chart.Series)
+                {
+                    if ((series.Name ?? "").Length > 80)
+                        errors.Add($"{where} series name is too long.");
+                    if (!string.IsNullOrWhiteSpace(series.Path) && !StyleRules.IsBindingPath(series.Path))
+                        errors.Add($"{where} series path must look like amount.");
+                    CheckParameter(series.Path, where, parameters, errors);
+                    if (series.Color is not null && !StyleRules.IsHexColor(series.Color))
+                        errors.Add($"{where} series color must be a #RGB or #RRGGBB value.");
+                }
+
+                if ((chart.Title ?? "").Length > 120)
+                    errors.Add($"{where} title is too long.");
+                if ((chart.XAxis ?? "").Length > 80 || (chart.YAxis ?? "").Length > 80)
+                    errors.Add($"{where} axis label is too long.");
+                ValidateFormat(where, chart.Format, errors);
+                RequireMm(chart.WidthMm, $"{where} chart width", errors, positive: true, allowNull: true);
+                RequireMm(chart.HeightMm, $"{where} chart height", errors, positive: true, allowNull: true);
+                foreach (var point in chart.Points)
+                {
+                    if ((point.Label ?? "").Length > 200)
+                        errors.Add($"{where} point label is too long.");
+                }
+
+                break;
             case BarcodeBlock barcode:
                 if (!Enum.IsDefined(barcode.Symbology))
                     errors.Add($"{where} barcode symbology is not recognized.");
