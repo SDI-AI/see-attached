@@ -57,7 +57,7 @@ Setup, the WPF builder, and code samples are in [docs/getting-started.md](docs/g
 - An empty value, or a value the symbology cannot encode, draws a dashed box labeled "Invalid barcode" and does not fail the compile. The reason is a `data-warning` attribute. Pass `CompileOptions.Warnings` to collect the same text.
 - A chart block draws a bar, line, or pie chart as inline SVG. A bar can be horizontal. The chart binds a collection, or it uses literal points. A set data path wins over the literal points. Width and height are millimetres. Title, legend, axis labels, gridlines, value labels, series colors, a number format, and a minimum or maximum are optional. The font comes from the block style.
 - An empty chart, or a chart whose numbers cannot be drawn, shows a dashed box labeled "Invalid chart" and does not fail the compile. The reason is a `data-warning` attribute, and the same sentence is added to `CompileOptions.Warnings` when that list is set. Series past 8 and points past 36 are left out, and that is a warning too.
-- Report schema version 7 is current. Version 1, 2, 3, 4, 5, and 6 files still open. A file gains version 7 when it is saved with a chart. A barcode without a chart still saves as version 6. `fixtures/barcode` is a sample shipping label. `fixtures/sales-summary` is a sample chart. The names and amounts are made up.
+- Saving a report that has a chart and no data source writes schema version 7. Version 1, 2, 3, 4, 5, and 6 files still open. A barcode without a chart or a data source still saves as version 6. `fixtures/barcode` is a sample shipping label. `fixtures/sales-summary` is a sample chart. The names and amounts are made up.
 
 ## Charts
 
@@ -84,6 +84,60 @@ A chart is a block. `kind` is `bar`, `line`, or `pie`. `horizontal` turns a bar 
 ```
 
 A pie uses the same shape, with one series for the value. A repeat can hold a chart, so each group prints its own. The SVG has no script. The PDF prints that SVG. `fixtures/sales-summary` is the sample.
+
+## Data sources
+
+A report can name where its rows come from. The section is optional. A file with no data source keeps the schema version it already had. A file with a data source saves as schema version 8. Versions 1 through 7 still open.
+
+Each source has a name and a kind (`sql` or `http`). SQL also names a connection such as `Orders`. The name is not a connection string. The host resolves it. HTTP can name a connection when the URL is a path, and that secret is the base URL. Fetched values are placed on the data object under the source name, so a table can bind `lines` and a repeat can bind `ticket`. Several sources merge into that one object. If you pass a JSON data object to `Compile`, that object is used and the sources are not called.
+
+```json
+{
+  "schemaVersion": 8,
+  "name": "Pick list",
+  "parameters": [
+    { "name": "orderId", "kind": "int", "required": true }
+  ],
+  "dataSources": [
+    {
+      "name": "ticket",
+      "kind": "sql",
+      "connection": "Orders",
+      "command": "SELECT buyer, city FROM ticket WHERE id = @orderId"
+    },
+    {
+      "name": "lines",
+      "kind": "http",
+      "url": "https://api.example.test/orders/{orderId}/lines",
+      "jsonPath": "rows",
+      "headers": [ { "name": "Authorization", "secret": "CatalogKey" } ]
+    }
+  ]
+}
+```
+
+SQL is one `SELECT` (or a `WITH` query that reads). `@orderId` is an ADO.NET parameter. The command text is not concatenated with the value. The provider defaults to `Microsoft.Data.SqlClient`. Set `provider` to another ADO.NET invariant name after the host registers that factory, for example `Npgsql` or `Microsoft.Data.Sqlite`.
+
+HTTP is a GET. `{orderId}` and `{param.orderId}` are URL-encoded. `jsonPath` is a dotted path such as `rows` or `$.order`. An array stays an array. An object stays an object. Each header stores the header name and the secret name. The key itself stays in the host.
+
+Parameters are `string`, `number`, `int`, `decimal`, `date`, or `bool`. `default` is optional. `required` means the fetch does not run until the value or the default is present. A missing required parameter is reported as `Parameter 'orderId' is required.` A source that fails (timeout, a refused host, a query error) adds a sentence to `CompileOptions.Warnings` and contributes an empty array. The HTML still compiles.
+
+Limits, set on `DataSourceSettings`: command timeout 30 seconds, 1000 rows, HTTP timeout 30 seconds, 1 MB response. HTTP hosts come from `ReportCreator:HttpHosts` or `REPORTCREATOR_HTTP_HOSTS`. An empty list allows no hosts. Redirects are not followed. The database login should be read-only. Stored procedure result sets, write-back, OAuth, caching, and live refresh are not in this version.
+
+```csharp
+using System.Text.Json;
+using ReportCreator.Compile;
+
+var settings = DataSourceSettings.ForHost(configuration);
+var warnings = new List<string>();
+var html = await DataSourceEngine.CompileAsync(definition, data: null, new CompileOptions
+{
+    Warnings = warnings,
+    Parameters = JsonSerializer.SerializeToElement(new { orderId = 7 })
+}, settings);
+```
+
+`configuration` is the host's `IConfiguration`. A connection string is `ConnectionStrings:Orders` or `ReportCreator:Secrets:Orders` or the environment variable `REPORTCREATOR_SECRET_Orders`. An API key uses the same secret lookup. The Blazor sample reads parameters from the query string (`?fixture=notice&heading=Sample`) and from a form. `fixtures/notice` is the form. It has no data source, so it still saves as schema version 1. The Next.js sample is unchanged. The builder's **Data sources** window edits the list, tests the connection, and previews the first 20 rows. The PDF preview keeps using the open data file.
 
 ## What 1.27 adds
 
@@ -139,7 +193,7 @@ A formula language, raw HTML in text, right-to-left layout, and a free canvas.
 | Project | Role |
 | --- | --- |
 | `src/ReportCreator.Model` | Papers, validation, JSON model, typed data documents |
-| `src/ReportCreator.Compile` | Definition plus data to HTML |
+| `src/ReportCreator.Compile` | Definition plus data to HTML, and data-source fetch |
 | `src/ReportCreator.Pdf` | Playwright PDF export |
 | `src/ReportCreator.Blazor` | Iframe viewer component |
 | `src/ReportCreator.Builder` | WPF builder |
@@ -183,7 +237,7 @@ Blazor sample (compiles the invoice, zoom, print, and Make PDF):
 dotnet run --project samples/viewer-blazor --launch-profile http
 ```
 
-The page is `http://localhost:5250`. Invoice is the default. Shipping label opens `fixtures/barcode`. Sales summary opens `fixtures/sales-summary`. The report iframe is sandboxed with `allow-same-origin` and `allow-modals` only, so report markup cannot run script. Set `REPORTCREATOR_CONTAINER=1` before launch when the sample itself runs in a locked-down container. The library does not read that variable.
+The page is `http://localhost:5250`. Invoice is the default. Shipping label opens `fixtures/barcode`. Sales summary opens `fixtures/sales-summary`. Notice opens `fixtures/notice`, which has a heading parameter. The value comes from the query string (`?fixture=notice&heading=Sample`) or from the form on the page. A report that has data sources and no `data.json` is fetched with the host configuration. The report iframe is sandboxed with `allow-same-origin` and `allow-modals` only, so report markup cannot run script. Set `REPORTCREATOR_CONTAINER=1` before launch when the sample itself runs in a locked-down container. The library does not read that variable.
 
 Next.js sample (display only, no PDF button):
 
@@ -196,7 +250,7 @@ npm run dev
 
 `npm install` and `npm run dev` must run inside `samples/viewer-next`. Do not add a `package.json` at the repository root. The page has Invoice, Orders, Shipping label, and Sales summary. Shipping label is `fixtures/barcode`, written to `public/barcode.html` by the fixture renderer. Sales summary is `fixtures/sales-summary`, written to `public/sales-summary.html`. Next.js 16 added `@types/node` 26.6.5 as a sample dev dependency the first time `next build` saw TypeScript. It is not used by the .NET libraries.
 
-The WPF builder is `src/ReportCreator.Builder`. File menu: new report, the invoice sample, open and save JSON or a `.rcreport` zip, open and save a `.rcdata` data file, export HTML, and export PDF. Page setup edits paper, orientation, margins, page-header height, page-footer height, page numbers, and whether page 1 is numbered. Select a block in the list and edit it in the property panel. The Data expander shows the data file name. Edit data opens one window: a tree of nodes on the left, and the selected node on the right. A plus on the root, an object, or a 1:N adds a field under that node. A collection such as invoice.items is a 1:N nested under the invoice object. The sample values live in that same file. Insert missing fields adds paths the open report binds and leaves values already set. The same data file can be opened with another report. Saving the report does not write the data into it. Reorder with Up and Down. The preview is the PDF, shown in WebView2, and it refreshes about half a second after the report or the data changes. Selecting a block does not reprint. WebView2 needs the WebView2 runtime, and PDF preview needs Chromium installed for the builder output.
+The WPF builder is `src/ReportCreator.Builder`. File menu: new report, the invoice sample, open and save JSON or a `.rcreport` zip, open and save a `.rcdata` data file, export HTML, and export PDF. Page setup edits paper, orientation, margins, page-header height, page-footer height, page numbers, and whether page 1 is numbered. **Data sources** edits SQL and HTTP sources and the report parameters. Test connection checks the named connection. Preview rows runs the query or the GET and shows the first 20 rows. The report preview itself still uses the open data file. Select a block in the list and edit it in the property panel. The Data expander shows the data file name. Edit data opens one window: a tree of nodes on the left, and the selected node on the right. A plus on the root, an object, or a 1:N adds a field under that node. A collection such as invoice.items is a 1:N nested under the invoice object. The sample values live in that same file. Insert missing fields adds paths the open report binds and leaves values already set. The same data file can be opened with another report. Saving the report does not write the data into it. Reorder with Up and Down. The preview is the PDF, shown in WebView2, and it refreshes about half a second after the report or the data changes. Selecting a block does not reprint. WebView2 needs the WebView2 runtime, and PDF preview needs Chromium installed for the builder output.
 
 ## PDF on Azure
 
@@ -224,6 +278,9 @@ Nothing else is added without asking.
 | Piece | Where | License |
 | --- | --- | --- |
 | ZXing.Net | Barcode module matrices in the compiler | Apache-2.0 |
+| Microsoft.Data.SqlClient | SQL Server data sources | MIT |
+| Microsoft.Extensions.Configuration.Abstractions | Host configuration for connection names and API key names | MIT |
+| Microsoft.Data.Sqlite | Tests only | MIT |
 | Microsoft.Playwright | PDF library and PDF tests | Apache-2.0 |
 | Microsoft.Web.WebView2 | WPF builder only | BSD-3-Clause |
 | Source Sans 3 regular and bold | Vendored font files | OFL-1.1 |

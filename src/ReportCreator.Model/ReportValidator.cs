@@ -33,7 +33,9 @@ public static partial class ReportValidator
         definition.PageHeader.Blocks ??= [];
         definition.PageFooter.Blocks ??= [];
 
+        definition.DataSources ??= [];
         var parameters = ValidateParameters(definition, errors);
+        DataSourceRules.Validate(definition, parameters, errors);
         var ids = new HashSet<string>(StringComparer.Ordinal);
         ValidateBand(definition.Header, "Header", errors, ids, parameters, columnDepth: 0, panelDepth: 0, repeatDepth: 0);
         ValidateBand(definition.Body, "Body", errors, ids, parameters, columnDepth: 0, panelDepth: 0, repeatDepth: 0);
@@ -109,7 +111,7 @@ public static partial class ReportValidator
                 errors.Add($"Parameter '{parameter.Name}' is declared more than once.");
 
             if (!Enum.IsDefined(parameter.Kind))
-                errors.Add($"Parameter '{label}' must be a string, number, date, or bool.");
+                errors.Add($"Parameter '{label}' must be a string, number, int, decimal, date, or bool.");
             else if (!ParameterRules.DefaultMatches(parameter, out var problem))
                 errors.Add($"Parameter '{label}' default {problem}.");
         }

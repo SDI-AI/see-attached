@@ -27,3 +27,26 @@
 .error {
     color: #991b1b;
 }
+
+.parameters {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 8px 12px;
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.parameters label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.parameters input,
+.parameters button {
+    font: inherit;
+    padding: 4px 8px;
+}
